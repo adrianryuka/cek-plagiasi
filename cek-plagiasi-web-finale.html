@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pengecek Kemiripan Dokumen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<style>
+:root{--bg:#f3f4fa;--card:#fff;--text:#161a33;--muted:#5d6385;--primary:#151b54;--on-primary:#fff;--line:#e0e3f1;--hl:#ffe08a;--ok:#1a8f4e;--mid:#c98a00;--bad:#c62f3a;--soft:#eef0fb;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1030;--card:#171c4a;--text:#eceefc;--muted:#a3a8d4;--primary:#8b95ff;--on-primary:#0d1030;--line:#2b3270;--hl:#6b5a10;--ok:#4cd388;--mid:#f0b429;--bad:#ff6b76;--soft:#1f2560;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1030;--card:#171c4a;--text:#eceefc;--muted:#a3a8d4;--primary:#8b95ff;--on-primary:#0d1030;--line:#2b3270;--hl:#6b5a10;--ok:#4cd388;--mid:#f0b429;--bad:#ff6b76;--soft:#1f2560;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.hero{background:linear-gradient(135deg,#151b54,#2a3396);color:#fff;padding:34px 0 64px}
+.hero h1{margin:10px 0 6px;font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.2}
+.hero p{margin:0;opacity:.85;max-width:560px}
+.badge{display:inline-block;background:rgba(255,255,255,.16);border-radius:99px;padding:3px 12px;font-size:.8rem;letter-spacing:.03em}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+main.wrap{margin-top:-40px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 4px 18px rgba(21,27,84,.07)}
+.card h2{font-size:1.05rem;margin:0 0 12px}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:14px}.step h2{margin:0}
+.n{width:28px;height:28px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:700;font-size:.9rem;flex:none}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;color:var(--muted);background:var(--soft);transition:.15s}
+.drop:hover,.drop.on{border-color:var(--primary);color:var(--text)}
+.drop b{color:var(--text)}.drop .ic{font-size:1.8rem}.drop.sm{padding:14px;margin-top:10px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--soft)}
+.check input{margin-top:5px;width:18px;height:18px;accent-color:var(--primary)}
+.check small{display:block;color:var(--muted)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--primary);font-weight:600}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--text);font:inherit;margin-top:10px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;background:var(--primary);color:var(--on-primary);font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.12)}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}.prog i{display:block;height:100%;width:0;background:var(--primary);transition:width .2s}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:.85rem}
+.note{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.warn{border-left:4px solid var(--mid);background:var(--soft);padding:10px 12px;border-radius:8px;font-size:.88rem;margin-top:14px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center}
+.m{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gauge{width:128px;height:128px;border-radius:50%;display:grid;place-items:center}
+.gauge div{width:96px;height:96px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.gauge strong{font-size:1.7rem;line-height:1;display:block}.gauge small{display:block;color:var(--muted);font-size:.72rem}
+.tag{display:inline-block;padding:3px 12px;border-radius:99px;color:#fff;font-weight:600;font-size:.85rem}
+.qr canvas{background:#fff;padding:6px;border-radius:10px;width:128px;height:128px;border:1px solid var(--line)}
+.qr small{color:var(--muted);font-size:.75rem;max-width:170px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}
+td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;width:40%}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--primary)}
+a{color:var(--primary)}
+.text{white-space:pre-wrap;max-height:340px;overflow:auto;background:var(--soft);border-radius:10px;padding:12px;font-size:.92rem}
+mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+.foot{text-align:center;color:var(--muted);font-size:.85rem;margin-top:28px}
+.hide{display:none}
+@media (max-width:720px){.sum,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><span class="badge">Cek Dokumen</span><h1>Pengecek Plagiasi &amp; Indikasi AI</h1><p>Unggah satu file .docx. Dokumen dicek ke sumber terbuka di web, lalu kamu mendapat raport PDF dengan QR code.</p></div></header>
+<main class="wrap">
+<section class="card"><div class="step"><span class="n">1</span><h2>Unggah dokumen (.docx)</h2></div>
+<label class="drop" id="d1"><input id="f1" type="file" accept=".docx" hidden><span class="ic">📄</span><span id="t1"><b>Pilih atau seret file .docx</b> ke sini</span></label></section>
+<section class="card"><div class="step"><span class="n">2</span><h2>Sumber pembanding</h2></div>
+<label class="check"><input type="checkbox" id="web" checked><span>Cek ke web sumber terbuka<small>Wikipedia ID/EN, Wikibooks, Wikisource, Europe PMC</small></span></label>
+<details><summary>Tambah pembanding sendiri (opsional)</summary>
+<label class="drop sm" id="d2"><input id="f2" type="file" accept=".docx,.txt" multiple hidden><span><b>Pilih file</b> .docx / .txt pembanding</span></label>
+<div class="chips" id="chips"></div>
+<textarea id="paste" placeholder="Atau tempel teks pembanding di sini"></textarea></details>
+<div class="warn">Cek web memakai pencarian frasa persis ke sumber terbuka gratis dan hanya mengambil sampel bagian dokumen. Teks parafrase atau dari situs lain (blog, berita, jurnal berbayar) tidak terdeteksi, jadi hasilnya perkiraan dan bukan pengganti Turnitin. Fitur web hanya jalan jika file ini dibuka langsung di browser komputer.</div></section>
+<div class="actions"><button id="go" disabled>Periksa sekarang</button><span id="msg" class="note"></span></div>
+<div class="prog hide" id="prog"><i id="pbar"></i></div>
+<div id="res" class="hide">
+<section class="card"><div class="sum">
+<div class="m"><div class="gauge" id="g"><div><span><strong id="pct">0%</strong><small>kemiripan</small></span></div></div><div class="tag" id="cat"></div><p class="note" id="catn"></p></div>
+<div class="m"><div class="gauge" id="g2"><div><span><strong id="pct2">0%</strong><small>indikasi AI</small></span></div></div><div class="tag" id="cat2"></div><p class="note">Perkiraan heuristik</p></div>
+<div class="m qr"><canvas id="qr"></canvas><small>QR berisi skor, ID, dan sidik jari (SHA-256) file</small></div>
+</div></section>
+<div class="grid2">
+<section class="card"><h2>Raport dokumen</h2><div class="tw"><table id="rap"></table></div></section>
+<section class="card"><h2>Detail indikasi AI</h2><div class="tw"><table id="ai"></table></div><p class="note">Skor ini hanya heuristik (variasi kalimat, frasa klise, awalan berulang) dan sering keliru. Jangan dipakai untuk menuduh seseorang.</p></section>
+</div>
+<section class="card"><h2>Kemiripan per sumber</h2><div class="tw"><table id="src"></table></div></section>
+<section class="card"><h2>Teks dengan bagian yang mirip</h2><div class="text" id="txt"></div>
+<p class="note">Bagian yang di-<mark>stabilo</mark> memuat rangkaian kata yang sama persis dengan sumber pembanding.</p></section>
+<button id="pdf">Unduh raport PDF</button>
+</div>
+<footer class="foot">buatan adrian tamvan</footer>
+</main>
+<script>
+var main=null, refs=[], R=null;
+var $=function(i){return document.getElementById(i)};
+function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
+async function readFile(f){
+  if(/\.docx$/i.test(f.name)){
+    var zip=await JSZip.loadAsync(await f.arrayBuffer());
+    var x=zip.file('word/document.xml'); if(!x) throw new Error('Bukan file docx yang valid');
+    var xml=new DOMParser().parseFromString(await x.async('string'),'application/xml');
+    return Array.from(xml.getElementsByTagName('w:p')).map(function(p){
+      return Array.from(p.getElementsByTagName('w:t')).map(function(t){return t.textContent}).join('');
+    }).filter(function(s){return s.trim()}).join('\n');
+  }
+  return await f.text();
+}
+function toks(t){var o=[],re=/[\p{L}\p{N}]+/gu,m;while((m=re.exec(t))){o.push({w:m[0].toLowerCase(),s:m.index,e:m.index+m[0].length})}return o}
+function upd(){$('go').disabled=!main}
+function bind(id,cb){
+  var d=$('d'+id),f=$('f'+id);
+  f.onchange=function(){cb(Array.from(f.files))};
+  ['dragover','dragenter'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.add('on')})});
+  ['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove('on')})});
+  d.addEventListener('drop',function(ev){cb(Array.from(ev.dataTransfer.files))});
+}
+bind(1,async function(fs){
+  var f=fs[0]; if(!f) return;
+  if(!/\.docx$/i.test(f.name)){$('msg').textContent='Dokumen utama harus berformat .docx';return}
+  try{
+    var text=await readFile(f), buf=await f.arrayBuffer();
+    var h=await crypto.subtle.digest('SHA-256',buf);
+    var hex=Array.from(new Uint8Array(h)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+    main={name:f.name,size:f.size,text:text,hash:hex,mod:f.lastModified};
+    $('t1').innerHTML='<b>'+esc(f.name)+'</b> · '+fmtSize(f.size);
+    $('msg').textContent='';
+  }catch(e){$('msg').textContent='Gagal membaca file: '+e.message;main=null}
+  upd();
+});
+bind(2,async function(fs){
+  for(var f of fs){
+    if(!/\.(docx|txt)$/i.test(f.name)) continue;
+    try{refs.push({name:f.name,text:await readFile(f)})}catch(e){$('msg').textContent='Gagal membaca '+f.name}
+  }
+  $('chips').innerHTML=refs.map(function(r){return '<span class="chip">'+esc(r.name)+'</span>'}).join('');
+  upd();
+});
+$('paste').oninput=upd;
+
+function aiScan(t){
+  var n=toks(t).length;
+  if(n<120) return {score:null,label:'Teks terlalu pendek',metrics:[['Jumlah kata',n+' (minimal 120)']]};
+  var sn=t.split(/(?<=[.!?])\s+|\n+/).map(function(x){return x.trim()}).filter(function(x){return x.split(/\s+/).length>2});
+  if(sn.length<4) return {score:null,label:'Kalimat terlalu sedikit',metrics:[['Jumlah kalimat',String(sn.length)]]};
+  var L=sn.map(function(x){return x.split(/\s+/).length});
+  var mean=L.reduce(function(a,b){return a+b},0)/L.length;
+  var sd=Math.sqrt(L.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/L.length), cv=sd/mean;
+  var low=t.toLowerCase(),cnt=0;
+  ['selain itu','oleh karena itu','dengan demikian','penting untuk','dapat disimpulkan','di era digital','sangat penting','berperan penting','tidak dapat dipungkiri','secara keseluruhan','dalam konteks','di sisi lain','pada dasarnya','furthermore','moreover','in conclusion','it is important','in today','additionally','nevertheless'].forEach(function(p){cnt+=low.split(p).length-1});
+  var dens=cnt/n*1000, st={}, sc=0;
+  sn.forEach(function(x){var k=x.split(/\s+/).slice(0,2).join(' ').toLowerCase();st[k]=(st[k]||0)+1});
+  Object.keys(st).forEach(function(k){if(st[k]>1)sc+=st[k]});
+  var rp=sc/sn.length, cl=function(x){return Math.max(0,Math.min(1,x))};
+  var score=Math.round(cl((0.6-cv)/0.35)*45+cl(dens/10)*30+cl((rp-0.15)/0.4)*25);
+  return {score:score,label:score<=30?'Rendah':score<=60?'Sedang':'Tinggi',metrics:[['Variasi panjang kalimat',cv.toFixed(2)+' (manusia biasanya di atas 0,5)'],['Frasa transisi/klise per 1000 kata',dens.toFixed(1)],['Kalimat dengan awalan berulang',Math.round(rp*100)+'%'],['Rata-rata panjang kalimat',mean.toFixed(1)+' kata'],['Jumlah kalimat',String(sn.length)]]};
+}
+async function webScan(mt,covered,say){
+  var W=9,MAXQ=36,st=[];
+  for(var i=0;i+W<=mt.length;i+=W) st.push(i);
+  if(st.length>MAXQ){var p=[];for(var k=0;k<MAXQ;k++)p.push(st[Math.floor(k*st.length/MAXQ)]);st=p}
+  var wiki=[['id.wikipedia.org','Wikipedia ID'],['en.wikipedia.org','Wikipedia EN'],['id.wikibooks.org','Wikibooks ID'],['id.wikisource.org','Wikisource ID']];
+  var tasks=[];
+  st.forEach(function(s){var ph=mt.slice(s,s+W).map(function(x){return x.w}).join(' ');
+    wiki.forEach(function(h){tasks.push({s:s,q:ph,h:h})});tasks.push({s:s,q:ph,h:null})});
+  var hits={},matched={},done=0,fail=0;
+  async function run(t){
+    try{
+      var title,link,label;
+      if(t.h){
+        var r=await (await fetch('https://'+t.h[0]+'/w/api.php?action=query&list=search&srsearch='+encodeURIComponent('"'+t.q+'"')+'&srlimit=1&srprop=&format=json&origin=*')).json();
+        var x=r.query&&r.query.search[0];
+        if(x){title=x.title;link='https://'+t.h[0]+'/wiki/'+encodeURIComponent(x.title.replace(/ /g,'_'));label=t.h[1]}
+      }else{
+        var r2=await (await fetch('https://www.ebi.ac.uk/europepmc/webservices/rest/search?query='+encodeURIComponent('"'+t.q+'"')+'&format=json&pageSize=1&resultType=lite')).json();
+        var y=r2.resultList&&r2.resultList.result[0];
+        if(y&&r2.hitCount>0){title=y.title;link='https://europepmc.org/article/'+encodeURIComponent(y.source)+'/'+encodeURIComponent(y.id);label='Europe PMC'}
+      }
+      if(label){var key=label+': '+title;(hits[key]=hits[key]||{name:key,url:link,set:new Set()}).set.add(t.s);matched[t.s]=1}
+    }catch(e){fail++}
+    done++; if(done%5===0) say('Mengecek ke web... '+Math.round(done/tasks.length*100)+'%',done/tasks.length);
+  }
+  var queue=tasks.slice();
+  await Promise.all(Array.from({length:6},async function(){while(queue.length)await run(queue.shift())}));
+  if(fail>tasks.length*0.8) throw new Error('Tidak bisa terhubung ke web. Buka file ini langsung dari komputer (bukan dari halaman claude.ai), lalu coba lagi.');
+  var m=Object.keys(matched);
+  m.forEach(function(s){s=+s;for(var j=s;j<s+W&&j<covered.length;j++)covered[j]=true});
+  return {checked:st.length,matched:m.length,rate:m.length/st.length,rows:Object.values(hits).map(function(h){return {name:h.name,url:h.url,pct:h.set.size/st.length*100}})};
+}
+$('go').onclick=async function(){
+  var N=5, sources=refs.slice();
+  if(!sources.length&&!$('paste').value.trim()&&!$('web').checked){$('msg').textContent='Aktifkan cek web atau tambahkan pembanding';return}
+  if($('paste').value.trim()) sources.push({name:'Teks yang ditempel',text:$('paste').value});
+  var mt=toks(main.text);
+  if(mt.length<N){$('msg').textContent='Teks dokumen terlalu pendek untuk diperiksa.';return}
+  var covered=new Array(mt.length).fill(false);
+  var rows=sources.map(function(s){
+    var st=toks(s.text), set=new Set();
+    for(var i=0;i+N<=st.length;i++) set.add(st.slice(i,i+N).map(function(x){return x.w}).join(' '));
+    var c=new Array(mt.length).fill(false);
+    for(var j=0;j+N<=mt.length;j++){
+      var k=mt.slice(j,j+N).map(function(x){return x.w}).join(' ');
+      if(set.has(k)) for(var q=j;q<j+N;q++){c[q]=true;covered[q]=true}
+    }
+    var n=c.filter(Boolean).length;
+    return {name:s.name,pct:n/mt.length*100};
+  }).sort(function(a,b){return b.pct-a.pct});
+  var lp=covered.filter(Boolean).length/mt.length*100,total=lp,webInfo='Tidak dicek';
+  if($('web').checked){
+    $('go').disabled=true;
+    try{
+      var w=await webScan(mt,covered,function(t,f){$('msg').textContent=t;$('prog').classList.remove('hide');$('pbar').style.width=(f*100)+'%'});
+      w.rows.forEach(function(r){rows.push(r)});
+      rows.sort(function(a,b){return b.pct-a.pct});
+      webInfo=w.matched+' dari '+w.checked+' bagian cocok';
+      total=lp+w.rate*100*(1-lp/100);
+    }catch(e){$('msg').textContent=e.message;$('go').disabled=false;$('prog').classList.add('hide');return}
+    $('go').disabled=false;$('msg').textContent='';$('prog').classList.add('hide');
+  }
+  // stabilo
+  var html='',last=0,i=0;
+  while(i<mt.length){
+    if(covered[i]){var j=i;while(j+1<mt.length&&covered[j+1])j++;
+      html+=esc(main.text.slice(last,mt[i].s))+'<mark>'+esc(main.text.slice(mt[i].s,mt[j].e))+'</mark>';
+      last=mt[j].e;i=j+1}else i++;
+  }
+  html+=esc(main.text.slice(last));
+  var cat=total<=15?'Rendah':total<=30?'Sedang':'Tinggi';
+  var col=total<=15?'var(--ok)':total<=30?'var(--mid)':'var(--bad)';
+  var rnd=Array.from(crypto.getRandomValues(new Uint8Array(3))).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+  var id=('PC-'+main.hash.slice(0,4)+'-'+Date.now().toString(36)+'-'+rnd).toUpperCase();
+  var now=new Date();
+  var words=mt.length, chars=main.text.length, paras=main.text.split('\n').length;
+  var sents=(main.text.match(/[.!?]+(\s|$)/g)||[]).length; var ai=aiScan(main.text);
+  R={ai:ai,total:total,cat:cat,id:id,now:now,rows:rows,words:words,chars:chars,paras:paras,sents:sents,nsrc:sources.length};
+  $('res').classList.remove('hide');
+  $('pct').textContent=total.toFixed(1)+'%';
+  $('g').style.background='conic-gradient('+col+' '+(total*3.6)+'deg,var(--line) 0)';
+  $('cat').textContent='Kemiripan '+cat; $('cat').style.background=col;
+  $('catn').textContent=cat==='Rendah'?'Tingkat kemiripan rendah terhadap sumber pembanding.':cat==='Sedang'?'Ada beberapa bagian yang mirip, periksa sitasi dan parafrase.':'Banyak bagian identik dengan sumber, perlu direvisi atau disitasi.';
+  var ac=ai.score==null?'var(--muted)':ai.score<=30?'var(--ok)':ai.score<=60?'var(--mid)':'var(--bad)';
+  $('pct2').textContent=ai.score==null?'-':ai.score+'%';
+  $('g2').style.background='conic-gradient('+ac+' '+((ai.score||0)*3.6)+'deg,var(--line) 0)';
+  $('cat2').textContent=ai.score==null?ai.label:'AI '+ai.label;$('cat2').style.background=ac;
+  $('ai').innerHTML=ai.metrics.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+esc(r[1])+'</td></tr>'}).join('');
+  var payload='PLAGCHECK|ID:'+id+'|FILE:'+main.name+'|SKOR:'+total.toFixed(1)+'%|AI:'+(ai.score==null?'-':ai.score+'%')+'|TGL:'+now.toISOString().slice(0,16)+'|SHA256:'+main.hash.slice(0,32);
+  R.payload=payload;
+  new QRious({element:$('qr'),value:payload,size:260,level:'L'});
+  var rap=[['ID raport',id],['Nama file',main.name],['Ukuran file',fmtSize(main.size)],['Jumlah kata',words.toLocaleString('id-ID')],['Jumlah karakter',chars.toLocaleString('id-ID')],['Jumlah paragraf',paras],['Perkiraan kalimat',sents],['Terakhir diubah',new Date(main.mod).toLocaleString('id-ID')],['Dicek pada',now.toLocaleString('id-ID')],['Sumber pembanding unggahan',sources.length],['Cek web',webInfo],['Indikasi AI',ai.score==null?ai.label:ai.score+'% ('+ai.label+')'],['Skor kemiripan',total.toFixed(1)+'% ('+cat+')'],['SHA-256 file',main.hash]];
+  R.rap=rap;
+  $('rap').innerHTML=rap.map(function(r){return '<tr><th>'+r[0]+'</th><td style="word-break:break-all">'+esc(String(r[1]))+'</td></tr>'}).join('');
+  $('src').innerHTML='<tr><th style="width:auto">Sumber</th><th style="width:140px">Kemiripan</th></tr>'+rows.map(function(r){return '<tr><td>'+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>':esc(r.name))+'</td><td>'+r.pct.toFixed(1)+'%<div class="bar"><i style="width:'+Math.min(100,r.pct)+'%"></i></div></td></tr>'}).join('');
+  $('txt').innerHTML=html;
+  $('res').scrollIntoView({behavior:'smooth'});
+};
+
+$('pdf').onclick=function(){
+  var J=window.jspdf.jsPDF, d=new J({unit:'mm',format:'a4'}), W=210;
+  d.setFillColor(21,27,84); d.rect(0,0,W,34,'F');
+  d.setTextColor(255); d.setFont('helvetica','bold'); d.setFontSize(18); d.text('RAPORT PEMERIKSAAN KEMIRIPAN DOKUMEN',14,16);
+  d.setFont('helvetica','normal'); d.setFontSize(10); d.text('ID: '+R.id+'   |   '+R.now.toLocaleString('id-ID'),14,25);
+  var c=R.total<=15?[26,143,78]:R.total<=30?[201,138,0]:[198,47,58];
+  function ring(cx,cy,r,pct,col){
+    d.setLineCap(1);d.setLineWidth(3.6);d.setDrawColor(225,227,241);d.circle(cx,cy,r,'S');
+    if(pct>0){d.setDrawColor(col[0],col[1],col[2]);var a0=-Math.PI/2,tot=Math.min(100,pct)/100*2*Math.PI,n=Math.max(2,Math.ceil(tot/0.05));
+      for(var i=0;i<n;i++){var s1=a0+tot*i/n,s2=a0+tot*(i+1)/n;d.line(cx+r*Math.cos(s1),cy+r*Math.sin(s1),cx+r*Math.cos(s2),cy+r*Math.sin(s2))}}
+    d.setLineCap(0);
+  }
+  function gauge(cx,val,col,l1,l2){
+    ring(cx,62,16,val==null?0:val,col);
+    var t=val==null?'-':(val>0&&val<1)?'<1%':Math.round(val)+'%';
+    d.setFont('helvetica','bold');d.setFontSize(16);d.setTextColor(col[0],col[1],col[2]);d.text(t,cx,64.5,{align:'center'});
+    d.setFontSize(11);d.text(l1,cx,86,{align:'center'});
+    d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(100);d.text(l2,cx,91,{align:'center'});
+  }
+  var ac=R.ai.score==null?[140,145,170]:R.ai.score<=30?[26,143,78]:R.ai.score<=60?[201,138,0]:[198,47,58];
+  gauge(36,R.total,c,'Kemiripan '+R.cat,'terhadap sumber unggahan & web');
+  gauge(92,R.ai.score,ac,'Indikasi AI: '+R.ai.label,'perkiraan heuristik, bukan bukti');
+  d.addImage($('qr').toDataURL('image/png'),W-14-42,40,42,42);
+  d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110);d.text('Pindai untuk membaca data raport',W-14-42,86);
+  var y=102; d.setTextColor(21,27,84); d.setFont('helvetica','bold'); d.setFontSize(12); d.text('Data dokumen',14,y); y+=6;
+  d.setFontSize(9.5);
+  R.rap.forEach(function(r){
+    d.setFont('helvetica','bold'); d.setTextColor(80); d.text(r[0],14,y);
+    d.setFont('helvetica','normal'); d.setTextColor(20);
+    var l=d.splitTextToSize(String(r[1]),120); d.text(l,70,y); y+=5.2*l.length+1;
+  });
+  y+=4; d.setFont('helvetica','bold'); d.setTextColor(21,27,84); d.setFontSize(12); d.text('Kemiripan per sumber',14,y); y+=6; d.setFontSize(9.5);
+  R.rows.forEach(function(r){
+    if(y>270){d.addPage();y=20}
+    d.setFont('helvetica','normal'); d.setTextColor(20);
+    d.text(d.splitTextToSize(r.name,130)[0],14,y); d.text(r.pct.toFixed(1)+'%',W-14,y,{align:'right'}); y+=6;
+  });
+  if(y>255){d.addPage();y=20}
+  y+=6; d.setFontSize(8); d.setTextColor(110);
+  d.text(d.splitTextToSize('Catatan: pemeriksaan membandingkan dokumen dengan sumber unggahan (5 kata berurutan) dan sampel frasa ke sumber web terbuka (Wikipedia, Wikibooks, Wikisource, Europe PMC). Hasil berupa perkiraan dan bukan pengganti Turnitin. QR berisi skor dan sidik jari SHA-256 file untuk membantu verifikasi bahwa file tidak berubah.',W-28),14,y);
+  var np=d.getNumberOfPages();
+  for(var p=1;p<=np;p++){d.setPage(p);d.setDrawColor(200);d.line(14,284,W-14,284);d.setFont('helvetica','bolditalic');d.setFontSize(10);d.setTextColor(130);d.text('buatan adrian tamvan',W/2,291,{align:'center'});}
+  d.save('raport-kemiripan-'+R.id+'.pdf');
+};
+</script>
+</body>
+</html>
